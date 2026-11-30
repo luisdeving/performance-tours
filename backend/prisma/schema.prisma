@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  name          String
+  email         String   @unique
+  password_hash String
+  role          String   @default("ADMIN")
+  created_at    DateTime @default(now())
+
+  @@map("users")
+}
+
+model Service {
+  id                Int               @id @default(autoincrement())
+  title             String
+  category          String
+  region            String
+  destination       String
+  description       String
+  includes          String?
+  price_reference   Decimal
+  is_price_from     Boolean           @default(true)
+  image_url         String
+  is_featured       Boolean           @default(false)
+  is_active         Boolean           @default(true)
+  created_at        DateTime          @default(now())
+  reservation_items ReservationItem[]
+
+  @@index([category])
+  @@index([region])
+  @@index([is_active])
+  @@index([is_featured])
+  @@map("services")
+}
+
+model Reservation {
+  id              Int               @id @default(autoincrement())
+  code            String            @unique
+  client_name     String
+  client_phone    String
+  client_email    String?
+  travel_date     DateTime
+  adults          Int               @default(1)
+  children        Int               @default(0)
+  notes           String?
+  total_estimated Decimal
+  status          String            @default("PENDIENTE")
+  created_at      DateTime          @default(now())
+  items           ReservationItem[]
+
+  @@index([status])
+  @@index([created_at])
+  @@map("reservations")
+}
+
+model ReservationItem {
+  id             Int         @id @default(autoincrement())
+  reservation_id Int
+  service_id     Int
+  quantity       Int         @default(1)
+  unit_price_ref Decimal
+  reservation    Reservation @relation(fields: [reservation_id], references: [id], onDelete: Cascade)
+  service        Service     @relation(fields: [service_id], references: [id], onDelete: Restrict)
+
+  @@index([reservation_id])
+  @@index([service_id])
+  @@map("reservation_items")
+}
